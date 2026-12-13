@@ -5,11 +5,11 @@ from typing import Any
 
 import jwt
 import pytest
-from app.authentication.dependencies import get_user_repository
-from app.authentication.repository import DuplicateEmailError
 from bson import ObjectId
 from fastapi.testclient import TestClient
 
+from app.authentication.dependencies import get_user_repository
+from app.authentication.repository import DuplicateEmailError
 from app.main import app
 
 
