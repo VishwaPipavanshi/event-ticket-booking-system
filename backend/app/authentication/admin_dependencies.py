@@ -12,8 +12,11 @@ from app.authentication.admin_service import AdminAuthService
 from app.authentication.dependencies import (
     _bearer_scheme,
     extract_bearer_token,
+    get_auth_service,
 )
-from app.authentication.service import TokenCredentialsError
+from app.authentication.schemas import CustomerPublic
+from app.authentication.security import TokenValidationError, decode_access_token
+from app.authentication.service import CustomerAuthService, TokenCredentialsError
 from app.database.mongo import get_database
 
 _admin_indexes_initialized = False
@@ -65,3 +68,34 @@ def require_super_admin(
             detail="Super administrator privileges required",
         )
     return current_admin
+
+
+def get_current_authenticated_actor(
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(_bearer_scheme),
+    ],
+    customer_service: Annotated[CustomerAuthService, Depends(get_auth_service)],
+    admin_service: Annotated[AdminAuthService, Depends(get_admin_auth_service)],
+) -> CustomerPublic | AdminPublic:
+    """Authenticate either an active customer or an approved active admin."""
+    token = extract_bearer_token(credentials)
+    try:
+        claims = decode_access_token(token)
+        token_type = claims.get("type")
+        if token_type == "customer":
+            return customer_service.get_customer_from_token(token)
+        if token_type == "admin":
+            return admin_service.get_admin_from_token(token)
+    except (TokenValidationError, TokenCredentialsError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
