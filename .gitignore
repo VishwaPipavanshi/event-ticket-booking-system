@@ -1,31 +1,36 @@
-
 # Environment variables and secrets
 .env
 .env.*
 !.env.example
 
-# Python
+# Python virtual environments & core
+.Python
+venv/
+.venv/
+backend/.venv/
+env/
+ENV/
+
+# Python cache, linters & coverage
 __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
-.Python
-venv/
-.venv/
-env/
-ENV/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
 
-# Node.js
+# Node.js & Frontend dependencies and builds
 node_modules/
+frontend/node_modules/
 dist/
+frontend/dist/
 build/
 .vite/
 coverage/
+frontend/coverage/
 
 # Logs
 *.log

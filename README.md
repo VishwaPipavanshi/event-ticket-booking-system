@@ -1,56 +1,67 @@
-﻿# Event Ticket Booking System
+# Event Ticket Booking System
 
-A full-stack Event Ticket Booking System.
+A full-stack Event Ticket Booking System built as a hybrid modular monolith.
 
 ## Project Overview
 
-The application allows customers to register, log in, browse upcoming events, search for events, book tickets, and manage their bookings.
+The application will allow customers to register, authenticate, browse events,
+book tickets, and manage their bookings. Administrators will use a separate
+authentication flow with approval-based access and role-based permissions.
 
-Administrators can manage events, update event information, and add seats. Administrative access is role-based and requires approval.
+Phase 2 provides the development environment and CI/CD templates only. Customer
+authentication, event management, booking functionality, and admin dashboards
+are intentionally not implemented yet.
 
 ## Technology Stack
 
 ### Frontend
-- React
-- HTML5
-- CSS3
+
+- React with TypeScript
+- Vite
 - Tailwind CSS
+- Vitest and React Testing Library
+- ESLint
+- npm
 
 ### Backend
-- Python
+
+- Python 3.12 target (the existing local Python may be used for validation)
 - FastAPI
-- JWT Authentication
+- PyMongo
+- Pytest and HTTPX
+- Ruff
+- JWT authentication and Argon2 password hashing when authentication is
+  implemented
 
 ### Database
-- MongoDB
+
+- MongoDB Atlas for persistent application data
 
 ### Testing
-- Pytest
-- Frontend testing tools (to be finalized)
+
+- Pytest for backend tests
+- Vitest and React Testing Library for frontend tests
 
 ### Development Workflow
-- Git and GitHub
-- Test-Driven Development (Red-Green-Refactor)
+
+- GitHub Actions
+- Test-Driven Development
+- GitHub pull requests and branch-based integration
 
 ## Architecture
 
-The project follows a modular monolith architecture.
+The backend uses a hybrid modular monolith with these modules:
 
-The backend is organized into authentication, users, admins, events, and bookings modules.
+- authentication
+- users
+- admins
+- events
+- bookings
 
-The frontend is organized into reusable components and feature-based modules.
-
-## Main Features
-
-- Customer registration and login
-- Secure token-based authentication
-- Admin registration and approval
-- Role-based admin permissions
-- Event creation and management
-- Event search and filtering
-- Ticket booking and cancellation
-- Booking history
-- Seat availability management
+The primary MongoDB collections are `users`, `admins`, `events`, and `bookings`.
+Customers and administrators use separate authentication flows. Admin
+registration requires approval, and admin roles are `super_admin` and
+`event_admin`.
 
 ## Database Collections
 
@@ -61,26 +72,83 @@ The frontend is organized into reusable components and feature-based modules.
 
 ## Project Structure
 
-- backend/: FastAPI application and backend tests
-- frontend/: React application
-- docs/: Project documentation
-- prompts/: Complete AI conversation histories used during the assessment
+- `backend/`: FastAPI application and backend tests
+- `frontend/`: React application
+- `docs/`: Project documentation
+- `.github/workflows/`: CI and disabled deployment templates
+- `prompts/`: Complete AI conversation histories used during the assessment
 
-## Local Setup
+## Backend Setup
 
-Setup instructions for the backend, frontend, database, and tests will be added as the implementation progresses.
+From the repository root:
 
-## Testing
+```powershell
+cd backend
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload
+```
 
-The project will follow Test-Driven Development.
+The health endpoint is available at `GET http://127.0.0.1:8000/health`.
 
-Tests will be written before the corresponding functionality is implemented.
+## Frontend Setup
 
-A test report will be added after the test suite is completed.
+From the repository root:
 
-## Screenshots
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
 
-Screenshots of the completed application will be added here.
+The Vite development server uses the default local address shown by Vite.
+
+## Environment Configuration
+
+Copy `.env.example` to `.env` for local configuration. Never commit `.env`,
+credentials, MongoDB connection strings, JWT secrets, API tokens, or generated
+dependencies/build output. Frontend variables must not contain backend secrets.
+
+## Testing Commands
+
+Backend:
+
+```powershell
+cd backend
+python -m ruff check app tests
+python -m pytest -v
+```
+
+Frontend:
+
+```powershell
+cd frontend
+npm run lint
+npm run test
+npm run test:watch
+npm run build
+```
+
+Use `npm ci` after cloning or when `package-lock.json` changes.
+
+## GitHub Actions
+
+- `ci-backend.yml` runs Ruff and Pytest for backend changes.
+- `ci-frontend.yml` runs ESLint, Vitest, and a production build for frontend
+  changes.
+- Both workflows run for pull requests targeting `develop` or `main`, direct
+  pushes to `develop`, and manual dispatches. They use concurrency cancellation.
+
+## Deployment Status
+
+`cd-deploy.yml` defines disabled staging and production deployment stages for
+the `staging` and `production` GitHub Environments. The repository variables
+`ENABLE_STAGING_DEPLOY` and `ENABLE_PRODUCTION_DEPLOY` must remain false until
+the hosting providers, deployment commands, and provider-specific secrets have
+been selected. No deployment has been performed by this repository setup.
+
+See [Git workflow documentation](docs/git-workflow.md) for branch and pull
+request conventions.
+
 
 ## My AI Usage
 
