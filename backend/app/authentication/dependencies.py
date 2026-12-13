@@ -15,6 +15,19 @@ _bearer_scheme = HTTPBearer(auto_error=False)
 _indexes_initialized = False
 
 
+def extract_bearer_token(
+    credentials: HTTPAuthorizationCredentials | None,
+) -> str:
+    """Validate the Bearer Authorization scheme and return the raw JWT."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return credentials.credentials
+
+
 def get_user_repository() -> UserRepository:
     """Provide a MongoDB-backed user repository with unique indexes ensured."""
     global _indexes_initialized
@@ -40,15 +53,10 @@ def get_current_customer(
     service: Annotated[CustomerAuthService, Depends(get_auth_service)],
 ) -> CustomerPublic:
     """Authenticate and return the current active customer from a Bearer JWT."""
-    if credentials is None or credentials.scheme.lower() != "bearer":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    token = extract_bearer_token(credentials)
 
     try:
-        return service.get_customer_from_token(credentials.credentials)
+        return service.get_customer_from_token(token)
     except TokenCredentialsError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

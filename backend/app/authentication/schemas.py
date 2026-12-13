@@ -8,6 +8,28 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
+def clean_optional_full_name(value: str | None) -> str | None:
+    """Strip optional full names and reject whitespace-only strings."""
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError("Full name cannot be blank")
+    return cleaned
+
+
+def validate_password_strength(value: str) -> str:
+    """Require uppercase, lowercase, and numeric characters in passwords."""
+    has_upper = any(char.isupper() for char in value)
+    has_lower = any(char.islower() for char in value)
+    has_digit = any(char.isdigit() for char in value)
+    if not (has_upper and has_lower and has_digit):
+        raise ValueError(
+            "Password must contain uppercase, lowercase, and numeric characters",
+        )
+    return value
+
+
 class CustomerRegisterRequest(BaseModel):
     """Request payload for customer registration."""
 
@@ -20,24 +42,12 @@ class CustomerRegisterRequest(BaseModel):
     @field_validator("full_name")
     @classmethod
     def validate_full_name(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        cleaned = value.strip()
-        if not cleaned:
-            raise ValueError("Full name cannot be blank")
-        return cleaned
+        return clean_optional_full_name(value)
 
     @field_validator("password")
     @classmethod
-    def validate_password_strength(cls, value: str) -> str:
-        has_upper = any(char.isupper() for char in value)
-        has_lower = any(char.islower() for char in value)
-        has_digit = any(char.isdigit() for char in value)
-        if not (has_upper and has_lower and has_digit):
-            raise ValueError(
-                "Password must contain uppercase, lowercase, and numeric characters",
-            )
-        return value
+    def validate_password_complexity(cls, value: str) -> str:
+        return validate_password_strength(value)
 
 
 class CustomerLoginRequest(BaseModel):
