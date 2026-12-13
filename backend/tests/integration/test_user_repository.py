@@ -9,7 +9,6 @@ from app.authentication.repository import (
     MongoUserRepository,
 )
 
-
 pytestmark = pytest.mark.integration
 
 
@@ -19,8 +18,8 @@ def mongo_repository():
     if not uri:
         pytest.skip("MONGODB_TEST_URI is not configured")
 
-    client = MongoClient(uri, serverSelectionTimeoutMS=2000)
-    database_name = f"customer_auth_test_{uuid4().hex}"
+    client = MongoClient(uri, serverSelectionTimeoutMS=5000)
+    database_name = f"test_auth_{uuid4().hex[:12]}"
     database = client[database_name]
     repository = MongoUserRepository(database["users"])
     repository.ensure_indexes()
@@ -50,7 +49,7 @@ def test_repository_persists_and_rejects_duplicate_email(
         mongo_repository.create_customer(
             {
                 "email": "customer@example.com",
-+                "password_hash": "$argon2id$other",
+                "password_hash": "$argon2id$other",
                 "role": "customer",
                 "status": "active",
             },

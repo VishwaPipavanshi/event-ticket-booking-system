@@ -1,12 +1,11 @@
 from unittest.mock import Mock
 
 import pytest
-from bson import ObjectId
-
 from app.authentication.repository import (
     DuplicateEmailError,
     MongoUserRepository,
 )
+from bson import ObjectId
 
 
 def test_repository_uses_parameterized_email_query() -> None:

@@ -5,11 +5,11 @@ from typing import Any
 
 import jwt
 import pytest
+from app.authentication.dependencies import get_user_repository
+from app.authentication.repository import DuplicateEmailError
 from bson import ObjectId
 from fastapi.testclient import TestClient
 
-from app.authentication.dependencies import get_user_repository
-from app.authentication.repository import DuplicateEmailError
 from app.main import app
 
 
@@ -318,7 +318,7 @@ def test_invalid_signature_is_rejected(client: TestClient) -> None:
             "iat": now,
             "exp": now + timedelta(minutes=5),
         },
-        "different-test-secret",
+        "different-test-secret-with-at-least-32-bytes!",
         algorithm="HS256",
     )
 
@@ -360,3 +360,60 @@ def test_internal_database_errors_are_not_exposed(
     assert response.status_code == 500
     assert response.json()["detail"] == "Internal server error"
     assert "sensitive database details" not in response.text
+
+
+def test_registration_supports_optional_full_name_and_timestamps(
+    client: TestClient,
+    repository: FakeUserRepository,
+) -> None:
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Jane Doe",
+            "email": "  Jane.Doe@Example.com ",
+            "password": "StrongPass1",
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["customer"]["full_name"] == "Jane Doe"
+    assert body["customer"]["email"] == "jane.doe@example.com"
+    stored = repository.records[0]
+    assert stored["normalized_email"] == "jane.doe@example.com"
+    assert stored["created_at"] is not None
+    assert stored["updated_at"] is not None
+
+
+def test_non_bearer_scheme_is_rejected(client: TestClient) -> None:
+    response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": "Basic dXNlcjpwYXNz"},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Could not validate credentials"
+
+
+def test_token_for_missing_or_inactive_customer_is_rejected(
+    client: TestClient,
+    repository: FakeUserRepository,
+) -> None:
+    register(client)
+    token = login(client)["access_token"]
+    repository.records[0]["status"] = "inactive"
+
+    inactive_response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert inactive_response.status_code == 401
+    assert inactive_response.json()["detail"] == "Could not validate credentials"
+
+    repository.records.clear()
+    missing_response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert missing_response.status_code == 401
+    assert missing_response.json()["detail"] == "Could not validate credentials"
