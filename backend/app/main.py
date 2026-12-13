@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.authentication.admin_router import router as admin_auth_router
 from app.authentication.router import router as auth_router
+from app.bookings.router import router as bookings_router
 from app.events.router import router as events_router
 
 logger = logging.getLogger(__name__)
@@ -18,6 +19,7 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(admin_auth_router)
 app.include_router(events_router)
+app.include_router(bookings_router)
 
 
 @app.exception_handler(Exception)
